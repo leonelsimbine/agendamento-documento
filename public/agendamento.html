@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Agendamento Simplificado com Chatbot</title>
+
+  <style>
+    /* Reset e base */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f4f6f8;
+      color: #222;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    header {
+      background-color: #003366;
+      color: white;
+      padding: 15px 20px;
+      position: fixed;
+      top: 0;
+      width: 100%;
+      z-index: 1000;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      display: flex;
+      justify-content: center;
+      gap: 70px;
+      font-weight: 700;
+      font-size: 1.2rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      user-select: none;
+    }
+    header .menu-item {
+      cursor: pointer;
+      padding: 10px 18px;
+      border-radius: 8px;
+      transition: background-color 0.3s ease, color 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    header .menu-item:hover {
+      background-color: #00509e;
+      color: #ffcc00;
+    }
+    header .menu-item:focus {
+      outline: 2px solid #ffcc00;
+      outline-offset: 2px;
+    }
+    header .menu-item.active {
+      background-color: #ffcc00;
+      color: #003366;
+      box-shadow: 0 0 10px #ffcc00;
+      pointer-events: none;
+    }
+
+    /* Espaço para conteúdo para evitar ficar atrás do header e footer */
+    main {
+      margin: 110px auto 100px;
+      max-width: 850px;
+      background: white;
+      padding: 25px 30px;
+      border-radius: 12px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 25px;
+    }
+
+    /* Toast message */
+    #toast {
+      position: fixed;
+      top: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #003366;
+      color: #ffcc00;
+      padding: 14px 28px;
+      border-radius: 30px;
+      font-weight: 700;
+      font-size: 1rem;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+      z-index: 1100;
+      user-select: none;
+    }
+    #toast.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Formulário */
+    form {
+      display: grid;
+      gap: 18px;
+    }
+    form label {
+      font-weight: 700;
+      font-size: 1rem;
+    }
+    form input, form select, form textarea, form button {
+      font-family: inherit;
+      font-size: 1rem;
+      padding: 12px 15px;
+      border-radius: 8px;
+      border: 1.8px solid #ccc;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    form input:focus, form select:focus, form textarea:focus {
+      outline: none;
+      border-color: #00509e;
+      box-shadow: 0 0 8px #00509eaa;
+    }
+    form button {
+      background-color: #003366;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      transition: background-color 0.3s ease;
+      box-shadow: 0 4px 12px rgba(0,48,102,0.4);
+    }
+    form button:hover {
+      background-color: #00509e;
+      box-shadow: 0 6px 20px rgba(0,80,158,0.6);
+    }
+
+    /* Tabela */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.05);
+    }
+    th, td {
+      padding: 12px 16px;
+      border-bottom: 1px solid #e0e0e0;
+      text-align: left;
+      font-size: 0.95rem;
+    }
+    th {
+      background-color: #003366;
+      color: white;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    tbody tr:hover {
+      background-color: #f0f7ff;
+      transition: background-color 0.3s ease;
+    }
+
+    /* Chatbot */
+    #chat-container {
+      background: white;
+      padding: 25px 30px;
+      border-radius: 12px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      max-width: 100%;
+    }
+    #chat-container h2 {
+      margin: 0;
+      font-weight: 700;
+      font-size: 1.4rem;
+      color: #003366;
+      text-align: center;
+      user-select: none;
+    }
+    textarea#message {
+      resize: vertical;
+      min-height: 120px;
+      font-family: inherit;
+      font-size: 1rem;
+      border: 1.8px solid #ccc;
+      border-radius: 8px;
+      padding: 14px 15px;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+      width: 100%;
+    }
+    textarea#message:focus {
+      outline: none;
+      border-color: #00509e;
+      box-shadow: 0 0 8px #00509eaa;
+    }
+    #btn-enviar {
+      padding: 14px 0;
+      background-color: #0077cc;
+      color: white;
+      font-weight: 700;
+      font-size: 1.1rem;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.3s ease, box-shadow 0.3s ease;
+      box-shadow: 0 4px 12px rgba(0,119,204,0.6);
+      user-select: none;
+    }
+    #btn-enviar:hover {
+      background-color: #005fa3;
+      box-shadow: 0 6px 20px rgba(0,95,163,0.8);
+    }
+    #response {
+      min-height: 80px;
+      background-color: #e0e0e0;
+      border-radius: 8px;
+      padding: 16px;
+      font-size: 1rem;
+      color: #222;
+      white-space: pre-line;
+      user-select: text;
+      box-shadow: inset 0 0 10px #c0c0c0;
+      transition: background-color 0.3s ease;
+    }
+    #response.error {
+      background-color: #ffdddd;
+      color: #a00;
+    }
+
+    /* Footer */
+    footer {
+      background-color: #003366;
+      color: white;
+      text-align: center;
+      padding: 14px 20px;
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      font-weight: 700;
+      font-size: 1rem;
+      box-shadow: 0 -2px 6px rgba(0,0,0,0.3);
+      user-select: none;
+    }
+
+    /* Responsividade */
+    @media (max-width: 650px) {
+      header {
+        flex-direction: column;
+        gap: 15px;
+        font-size: 1.1rem;
+        padding: 15px 10px;
+      }
+      main {
+        margin: 140px 15px 100px;
+        padding: 20px;
+      }
+      #chat-container {
+        padding: 20px;
+      }
+      form button, #btn-enviar {
+        font-size: 1rem;
+        padding: 12px 0;
+      }
+      table, th, td {
+        font-size: 0.85rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header role="navigation" aria-label="Menu principal">
+  <div class="menu-item active" tabindex="0" id="menu-inicio">Início</div>
+  <div class="menu-item" tabindex="0" id="menu-agendar">Agendar</div>
+  <div class="menu-item" tabindex="0" id="menu-contato">Contato</div>
+</header>
+
+<main>
+  <!-- Toast message -->
+  <div id="toast" role="alert" aria-live="assertive"></div>
+
+  <!-- Formulário de Agendamento -->
+  <h2>Agendamento Simplificado</h2>
+  <form id="form-agendamento" aria-label="Formulário de agendamento simplificado">
+    <label for="nome">Nome</label>
+    <input type="text" id="nome" name="nome" required aria-required="true" />
+
+    <label for="apelido">Apelido</label>
+    <input type="text" id="apelido" name="apelido" required aria-required="true" />
+
+    <label for="morada">Morada</label>
+    <input type="text" id="morada" name="morada" required aria-required="true" />
+
+    <label for="contacto">Contacto</label>
+    <input type="tel" id="contacto" name="contacto" required aria-required="true" pattern="[0-9]{8,12}" placeholder="Apenas números" />
+
+    <label for="dataAgendamento">Data de Agendamento</label>
+    <input type="date" id="dataAgendamento" name="dataAgendamento" required aria-required="true" />
+
+    <label for="horaAgendamento">Hora de Agendamento</label>
+    <input type="time" id="horaAgendamento" name="horaAgendamento" required aria-required="true" />
+
+    <label for="local">Local de Agendamento</label>
+    <select id="local" name="local" required aria-required="true">
+      <option value="Cidade de Maputo">Cidade de Maputo</option>
+      <option value="Maputo Província">Maputo Província</option>
+    </select>
+
+    <button type="submit" aria-label="Enviar formulário de agendamento">Agendar</button>
+  </form>
+
+  <!-- Tabela de Agendamentos -->
+  <table id="tabela-agendamentos" style="display:none" aria-label="Tabela de agendamentos">
+    <thead>
+      <tr>
+        <th>Nome</th>
+        <th>Apelido</th>
+        <th>Morada</th>
+        <th>Contacto</th>
+        <th>Data</th>
+        <th>Hora</th>
+        <th>Local</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <!-- Chatbot -->
+  <div id="chat-container" aria-label="Área de chat com assistente virtual">
+    <h2>Em que posso ajudar</h2>
+    <textarea id="message" rows="5" placeholder="Escreva sua pergunta..." aria-label="Mensagem para o chatbot"></textarea>
+    <button id="btn-enviar" aria-label="Enviar mensagem para o chatbot">Enviar</button>
+    <div id="response" role="region" aria-live="polite"></div>
+  </div>
+</main>
+
+<footer>
+  © 2025 Sistema de Agendamento Simplificado
+</footer>
+
+<script>
+  // Função para mostrar toast message
+  function showToast(message) {
+    const toast = document.getElementById('toast');
+    toast.textContent = message;
+    toast.classList.add('show');
+    setTimeout(() => {
+      toast.classList.remove('show');
+    }, 3500);
+  }
+
+  // Função para copiar texto para a área de transferência
+  async function copyToClipboard(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // Menu e interações
+  const menuInicio = document.getElementById('menu-inicio');
+  const menuAgendar = document.getElementById('menu-agendar');
+  const menuContato = document.getElementById('menu-contato');
+
+  menuInicio.addEventListener('click', () => {
+    showToast('Preencher os dados solicitados no formulário.');
+  });
+  menuAgendar.addEventListener('click', () => {
+    showToast('Preencher os dados solicitados no formulário.');
+  });
+  menuContato.addEventListener('click', async () => {
+    const email = 'lsimbine1982@gmail.com';
+    const copied = await copyToClipboard(email);
+    if (copied) {
+      showToast(`Email copiado para a área de transferência: ${email}`);
+    } else {
+      showToast(`Email para contato: ${email}`);
+    }
+  });
+
+  // Permitir navegação com teclado no menu
+  [menuInicio, menuAgendar, menuContato].forEach(item => {
+    item.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        item.click();
+      }
+    });
+  });
+
+  // ======== Lógica do Agendamento ========
+  const form = document.getElementById('form-agendamento');
+  const tabela = document.getElementById('tabela-agendamentos');
+  const tbody = tabela.querySelector('tbody');
+
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    const agendamento = {
+      nome: document.getElementById('nome').value.trim(),
+      apelido: document.getElementById('apelido').value.trim(),
+      morada: document.getElementById('morada').value.trim(),
+      contacto: document.getElementById('contacto').value.trim(),
+      data: document.getElementById('dataAgendamento').value,
+      hora: document.getElementById('horaAgendamento').value,
+      local: document.getElementById('local').value,
+      status: 'Confirmado'
+    };
+
+    // Valida campos obrigatórios
+    if (!agendamento.nome || !agendamento.apelido || !agendamento.morada || !agendamento.contacto) {
+      showToast('Por favor, preencha todos os campos corretamente.');
+      return;
+    }
+
+    const row = document.createElement('tr');
+    for(let key in agendamento){
+      const cell = document.createElement('td');
+      cell.textContent = agendamento[key];
+      row.appendChild(cell);
+    }
+    tbody.appendChild(row);
+    tabela.style.display = 'table';
+    form.reset();
+    showToast('Agendamento realizado com sucesso!');
+  });
+
+  // ======== Lógica do Chatbot ========
+  document.getElementById('btn-enviar').addEventListener('click', enviarMensagem);
+
+  async function enviarMensagem() {
+    const messageInput = document.getElementById('message');
+    const message = messageInput.value.trim();
+    const responseDiv = document.getElementById('response');
+
+    if (!message) {
+      responseDiv.textContent = "Por favor, escreva uma pergunta.";
+      responseDiv.classList.add('error');
+      return;
+    }
+
+    responseDiv.textContent = '⌛ Aguardando resposta...';
+    responseDiv.classList.remove('error');
+
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ message })
+      });
+
+      if (!res.ok) {
+        const errorText = await res.text();
+        throw new Error(`Erro ${res.status}: ${errorText}`);
+      }
+
+      const data = await res.json();
+      responseDiv.textContent = data.reply;
+    } catch (error) {
+      responseDiv.textContent = `Erro: ${error.message}`;
+      responseDiv.classList.add('error');
+    }
+  }
+</script>
+
+</body>
+</html>
